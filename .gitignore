@@ -1,0 +1,10 @@
+.agents/
+.codex
+.vscode/
+
+__pycache__/
+*.pyc
+
+wall_climbing_robot_ws/build/
+wall_climbing_robot_ws/install/
+wall_climbing_robot_ws/log/

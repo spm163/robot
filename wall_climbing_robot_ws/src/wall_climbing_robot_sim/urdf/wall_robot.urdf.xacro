@@ -1,0 +1,217 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="wall_climbing_robot">
+  <xacro:property name="body_length" value="0.6"/>
+  <xacro:property name="body_width" value="0.5"/>
+  <xacro:property name="body_height" value="0.15"/>
+  <xacro:property name="body_collision_length" value="0.55"/>
+  <xacro:property name="body_collision_width" value="0.45"/>
+  <xacro:property name="body_collision_height" value="0.04"/>
+  <xacro:property name="wheel_radius" value="0.08"/>
+  <xacro:property name="wheel_width" value="0.05"/>
+
+  <material name="body_gray">
+    <color rgba="0.72 0.72 0.74 1.0"/>
+  </material>
+  <material name="wheel_black">
+    <color rgba="0.08 0.08 0.08 1.0"/>
+  </material>
+  <material name="magnet_blue">
+    <color rgba="0.10 0.25 0.70 1.0"/>
+  </material>
+  <material name="sensor_orange">
+    <color rgba="0.95 0.55 0.10 1.0"/>
+  </material>
+
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="18.0"/>
+      <inertia ixx="0.5" ixy="0.0" ixz="0.0" iyy="0.7" iyz="0.0" izz="0.8"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${body_length} ${body_width} ${body_height}"/>
+      </geometry>
+      <material name="body_gray"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 -0.055" rpy="0 0 0"/>
+      <geometry>
+        <box size="${body_collision_length} ${body_collision_width} ${body_collision_height}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <xacro:macro name="wheel_with_magnet" params="prefix x y">
+    <link name="${prefix}_wheel_link">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.15"/>
+        <inertia ixx="0.0003" ixy="0.0" ixz="0.0" iyy="0.0003" iyz="0.0" izz="0.0002"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+        <material name="wheel_black"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+        <geometry>
+          <cylinder radius="0.078" length="0.045"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="${prefix}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${prefix}_wheel_link"/>
+      <origin xyz="${x} ${y} -0.018" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <dynamics damping="5.0" friction="2.0"/>
+    </joint>
+
+    <link name="${prefix}_magnet_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.10 0.06 0.03"/>
+        </geometry>
+        <material name="magnet_blue"/>
+      </visual>
+    </link>
+
+    <joint name="${prefix}_magnet_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${prefix}_magnet_link"/>
+      <origin xyz="${x} ${y} -0.08" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:wheel_with_magnet prefix="front_left" x="0.18" y="0.22"/>
+  <xacro:wheel_with_magnet prefix="front_right" x="0.18" y="-0.22"/>
+  <xacro:wheel_with_magnet prefix="rear" x="-0.18" y="0.0"/>
+
+  <link name="imu_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.06 0.06 0.04"/>
+      </geometry>
+      <material name="sensor_orange"/>
+    </visual>
+  </link>
+
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="0 0 0.11" rpy="0 0 0"/>
+  </joint>
+
+  <link name="camera_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.08 0.05 0.05"/>
+      </geometry>
+      <material name="sensor_orange"/>
+    </visual>
+  </link>
+
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="0.33 0 0.03" rpy="0 0 0"/>
+  </joint>
+
+  <gazebo>
+    <plugin name="gazebo_ros_planar_move" filename="libgazebo_ros_planar_move.so">
+      <ros>
+        <namespace>/</namespace>
+        <remapping>cmd_vel:=cmd_vel</remapping>
+        <remapping>odom:=ground_truth/odom</remapping>
+      </ros>
+      <command_topic>cmd_vel</command_topic>
+      <odometry_topic>ground_truth/odom</odometry_topic>
+      <odometry_frame>odom</odometry_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+      <publish_odom>true</publish_odom>
+      <publish_odom_tf>false</publish_odom_tf>
+      <update_rate>50.0</update_rate>
+    </plugin>
+  </gazebo>
+
+  <gazebo reference="base_link">
+    <material>Gazebo/Grey</material>
+    <gravity>false</gravity>
+    <selfCollide>false</selfCollide>
+  </gazebo>
+
+  <gazebo reference="front_left_wheel_link">
+    <material>Gazebo/Black</material>
+    <gravity>false</gravity>
+    <selfCollide>false</selfCollide>
+  </gazebo>
+  <gazebo reference="front_right_wheel_link">
+    <material>Gazebo/Black</material>
+    <gravity>false</gravity>
+    <selfCollide>false</selfCollide>
+  </gazebo>
+  <gazebo reference="rear_wheel_link">
+    <material>Gazebo/Black</material>
+    <gravity>false</gravity>
+    <selfCollide>false</selfCollide>
+  </gazebo>
+
+  <gazebo reference="imu_link">
+    <gravity>false</gravity>
+  </gazebo>
+
+  <gazebo reference="camera_link">
+    <gravity>false</gravity>
+  </gazebo>
+
+  <gazebo reference="imu_link">
+    <sensor name="imu_sensor" type="imu">
+      <always_on>true</always_on>
+      <update_rate>50.0</update_rate>
+      <visualize>false</visualize>
+      <plugin name="gazebo_ros_imu_sensor" filename="libgazebo_ros_imu_sensor.so">
+        <ros>
+          <namespace>/</namespace>
+          <remapping>~/out:=imu/data</remapping>
+        </ros>
+        <frame_name>imu_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <gazebo reference="camera_link">
+    <sensor name="front_camera" type="camera">
+      <always_on>true</always_on>
+      <update_rate>20.0</update_rate>
+      <camera>
+        <horizontal_fov>1.047</horizontal_fov>
+        <image>
+          <width>640</width>
+          <height>480</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip>
+          <near>0.05</near>
+          <far>30.0</far>
+        </clip>
+      </camera>
+      <plugin name="gazebo_ros_camera" filename="libgazebo_ros_camera.so">
+        <ros>
+          <namespace>/</namespace>
+          <remapping>image_raw:=camera/image_raw</remapping>
+        </ros>
+        <camera_name>front_camera</camera_name>
+        <frame_name>camera_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+</robot>
